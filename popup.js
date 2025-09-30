@@ -63,7 +63,7 @@ document.getElementById('summarizeBtn').addEventListener('click', () => {
 async function getGeminiSummary(rawText, apiKey) {
     const max = 20000;
     const text = JSON.stringify(rawText).slice(0, max);
-    const prompt = `Given the following comment log, return a concise summary of each comment in bullet point format. Include the Author and timestamp for the comment when available. Ignore any comments that appear to be coming from a bot or automation. Start each line with "- ":\n\n${text}`;
+    const prompt = `Given the following comment log, return a concise summary of each comment in bullet point format, not exceeding two sentences for each summary. Include the Author and timestamp for the comment when available. Ignore any comments that appear to be coming from a bot or automation. Start each line with "- ":\n\n${text}`;
 
     // Use POST to your own proxy when possible. When calling the API directly, avoid logging the API key.
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
