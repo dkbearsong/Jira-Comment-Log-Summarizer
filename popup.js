@@ -50,6 +50,27 @@ document.getElementById('summarizeBtn').addEventListener('click', () => {
                     } catch (error) {
                         // don't leak raw error details or the API key to the user interface
                         console.error('Error fetching summary (sanitized):', error?.message ?? error);
+
+                        // If the HTTP status indicates auth problems, prompt the user to update the API key
+                        if (error?.status === 401 || error?.status === 403 || /invalid|expired/i.test(error?.message || '')) {
+                            resultDiv.innerHTML = '';
+                            const p = document.createElement('div');
+                            p.innerText = 'API key appears to be invalid or expired. Please update your API key.';
+                            const btn = document.createElement('button');
+                            btn.innerText = 'Update API Key';
+                            btn.addEventListener('click', () => {
+                                // open the options page where the user can update the API key
+                                if (chrome.runtime.openOptionsPage) {
+                                    chrome.runtime.openOptionsPage();
+                                } else {
+                                    window.open('options.html');
+                                }
+                            });
+                            resultDiv.appendChild(p);
+                            resultDiv.appendChild(btn);
+                            return;
+                        }
+
                         resultDiv.innerText = `Error fetching summary: ${error?.message ? 'See console for details.' : 'Failed to generate summary.'}`;
                     }
                 }
@@ -81,7 +102,10 @@ async function getGeminiSummary(rawText, apiKey) {
     if (!res.ok) {
         const errBody = await res.json().catch(() => null);
         const msg = errBody?.error?.message || 'API request failed';
-        throw new Error(msg);
+        const err = new Error(msg);
+        // Attach HTTP status so callers can detect auth problems (401/403)
+        err.status = res.status;
+        throw err;
     }
 
     const data = await res.json().catch(() => null);
